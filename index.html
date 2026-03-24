@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demon Eye Tarot 3D</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;font-family:sans-serif;background:linear-gradient(135deg,#0b0b0b,#1a1a1a);color:#fff;overflow:hidden;}
+body::before{content:"";position:fixed;width:200%;height:200%;top:-50%;left:-50%;background:radial-gradient(circle, rgba(255,200,50,0.2) 0%, transparent 70%);animation:glow 6s infinite alternate;z-index:0;}
+@keyframes glow{0%{transform:scale(1) rotate(0deg);}100%{transform:scale(1.05) rotate(360deg);}}
+#container{position:absolute;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1;text-align:center;padding:20px;}
+#typewriter{font-size:1em;margin-top:20px;white-space:pre-wrap;text-align:center;line-height:1.5;}
+#demonEye{width:150px;height:150px;margin-bottom:20px;transform-style:preserve-3d;transform:rotateX(0deg) rotateY(0deg);}
+.eye-inner{transition:all 0.2s;}
+button{padding:12px 25px;background:linear-gradient(45deg,#ffd700,#ffb347);border:none;border-radius:12px;color:#111;font-weight:bold;font-size:1em;margin:10px;cursor:pointer;box-shadow:0 0 20px rgba(255,215,0,0.5);backdrop-filter:blur(5px);transition: transform 0.2s;}
+button:active{transform:scale(0.95);}
+#emotionButtons{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:20px 0;}
+#threeCards{display:flex;justify-content:center;gap:15px;margin:20px 0;}
+.card{width:100px;height:160px;perspective:1000px;cursor:pointer;}
+.card-inner{width:100%;height:100%;transition:transform 0.8s;transform-style:preserve-3d;}
+.card.flipped .card-inner{transform:rotateY(180deg);}
+.card-front,.card-back{position:absolute;width:100%;height:100%;backface-visibility:hidden;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:1em;}
+.card-front{background:rgba(0,0,0,0.7);border:2px solid gold;}
+.card-back{background:rgba(255,215,0,0.2);transform:rotateY(180deg);}
+#musicControl{position:fixed;bottom:20px;right:20px;width:50px;height:50px;border-radius:50%;background:rgba(255,215,0,0.8);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:5;}
+#musicControl:after{content:'▶';font-size:1.5em;color:#111;}
+#musicControl.playing:after{content:'⏸';}
+#inputModal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(5px);z-index:15;}
+#inputModal textarea{width:80%;height:80px;border-radius:10px;border:none;padding:10px;font-size:1.1em;}
+</style>
+</head>
+<body>
+<div id="container">
+<svg id="demonEye" viewBox="0 0 100 60">
+<ellipse cx="50" cy="30" rx="45" ry="25" fill="black" stroke="gold" stroke-width="3"/>
+<circle class="eye-inner" cx="50" cy="30" r="12" fill="gold"/>
+<circle class="eye-inner" cx="50" cy="30" r="6" fill="black"/>
+</svg>
+<div id="typewriter"></div>
+<div id="emotionButtons">
+<button data-emotion="Happy">😊 Happy</button>
+<button data-emotion="Anxious">😟 Anxious</button>
+<button data-emotion="Relaxed">😌 Relaxed</button>
+<button data-emotion="Confused">🤔 Confused</button>
+<button data-emotion="Curious">🤨 Curious</button>
+<button data-emotion="Excited">🤩 Excited</button>
+<button data-emotion="Confident">😎 Confident</button>
+<button id="customMoodBtn">✍️ Write Mood</button>
+</div>
+<div id="inputModal" style="display:none;">
+<textarea id="userInput" placeholder="How are you feeling or what guidance do you seek?"></textarea>
+<button id="submitInput">Submit</button>
+</div>
+<div id="threeCards"></div>
+<div id="result" style="margin-top:20px;font-size:1.1em;"></div>
+<button id="shareBtn" style="margin-top:20px;">Share Your Guidance</button>
+</div>
+<div id="musicControl"></div>
+<audio id="bgMusic" loop></audio>
+
+<script>
+// --- Initialization ---
+const typewriter = document.getElementById('typewriter');
+const activationText = "Hello, fortunate one.\nYour personal guardian has been activated.\nI will guide you whenever you need.";
+let i=0; function typeWriter(){if(i<activationText.length){typewriter.innerText+=activationText[i]; i++; setTimeout(typeWriter,40);}}
+typeWriter();
+
+// --- Music ---
+const musicTracks=["data:audio/mpeg;base64,//uQxAAA...","data:audio/mpeg;base64,//uQxBBB...","data:audio/mpeg;base64,//uQxCCC..."];
+const bgMusic=document.getElementById('bgMusic'), musicControl=document.getElementById('musicControl');
+function playRandomMusic(){bgMusic.src=musicTracks[Math.floor(Math.random()*musicTracks.length)]; bgMusic.play(); musicControl.classList.add('playing');}
+musicControl.addEventListener('click',()=>{if(bgMusic.paused){bgMusic.play();musicControl.classList.add('playing');}else{bgMusic.pause();musicControl.classList.remove('playing');}});
+
+// --- Eye blinking + 3D rotation ---
+const demonEye=document.getElementById('demonEye');
+const eyeInner=document.querySelectorAll('.eye-inner'); let eyeOpen=true;
+setInterval(()=>{
+if(eyeOpen){eyeInner.forEach(c=>c.setAttribute('r',0));}else{eyeInner[0].setAttribute('r',12);eyeInner[1].setAttribute('r',6);}
+eyeOpen=!eyeOpen;
+const rotX=(Math.random()-0.5)*5; const rotY=(Math.random()-0.5)*5;
+demonEye.style.transform=`rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+},3000);
+
+// --- Tarot cards ---
+const tarotCards=[
+{name:"The Fool",svg:`<svg width="100" height="160"><rect width="100" height="160" rx="12" ry="12" fill="#0b0b0b" stroke="gold" stroke-width="3"/><circle cx="50" cy="60" r="20" stroke="gold" stroke-width="2" fill="transparent"/><text x="50" y="140" fill="gold" font-size="14" text-anchor="middle">The Fool</text></svg>`,guidance:"Embrace new beginnings.",suggestion:"Take a short walk."},
+{name:"The Magician",svg:`<svg width="100" height="160"><rect width="100" height="160" rx="12" ry="12" fill="#0b0b0b" stroke="gold" stroke-width="3"/><polygon points="30,80 50,40 70,80" stroke="gold" fill="transparent" stroke-width="2"/><text x="50" y="140" fill="gold" font-size="14" text-anchor="middle">The Magician</text></svg>`,guidance:"Trust your skills.",suggestion:"Write a goal."},
+{name:"The Star",svg:`<svg width="100" height="160"><rect width="100" height="160" rx="12" ry="12" fill="#0b0b0b" stroke="gold" stroke-width="3"/><polygon points="50,40 55,60 70,60 58,70 62,90 50,75 38,90 42,70 30,60 45,60" stroke="gold" fill="transparent" stroke-width="2"/><text x="50" y="140" fill="gold" font-size="14" text-anchor="middle">The Star</text></svg>`,guidance:"Hope lights your path.",suggestion:"Look at the sky."},
+{name:"The Seeker",svg:`<svg width="100" height="160"><rect width="100" height="160" rx="12" ry="12" fill="#0b0b0b" stroke="gold" stroke-width="3"/><ellipse cx="50" cy="80" rx="20" ry="10" stroke="gold" fill="transparent" stroke-width="2"/><text x="50" y="140" fill="gold" font-size="14" text-anchor="middle">The Seeker</text></svg>`,guidance:"Explore new horizons.",suggestion:"Try learning something new."}
+];
+
+// --- Daily Micro Guidance ---
+const directions=["N","NE","E","SE","S","SW","W","NW"];
+const times=["Early Morning","Morning","Late Morning","Noon","Afternoon","Late Afternoon","Evening","Night"];
+const events=["positive breakthroughs","creative inspiration","unexpected opportunities","peaceful moment","financial clarity"];
+function getDailyGuidance(){
+let todayKey = new Date().toISOString().slice(0,10);
+let stored = localStorage.getItem(todayKey);
+if(stored) return stored;
+let dir=directions[Math.floor(Math.random()*directions.length)];
+let t=times[Math.floor(Math.random()*times.length)];
+let e=events[Math.floor(Math.random()*events.length)];
+let prefixes=["Today, your Demon Eye guides you: ","Your lucky direction is ","Your energy flows toward ","Today’s auspicious path leads you "];
+let prefix=prefixes[Math.floor(Math.random()*prefixes.length)];
+let guidance=`${prefix}${dir}. Best time for ${e}: ${t}.`;
+localStorage.setItem(todayKey,guidance);
+return guidance;
+}
+
+// --- Emotion buttons ---
+document.querySelectorAll('#emotionButtons button').forEach(btn=>{
+btn.addEventListener('click',()=>{
+if(btn.id==='customMoodBtn'){document.getElementById('inputModal').style.display='flex';}else{
+generateCards();playRandomMusic();document.getElementById('result').innerText=getDailyGuidance();
+}});
+});
+
+// --- Submit input ---
+document.getElementById('submitInput').addEventListener('click',()=>{
+document.getElementById('inputModal').style.display='none';
+generateCards();playRandomMusic();document.getElementById('result').innerText=getDailyGuidance();
+});
+
+// --- Generate three cards ---
+function generateCards(){
+const threeCards=document.getElementById('threeCards'); threeCards.innerHTML='';
+const pool=[...tarotCards].sort(()=>Math.random()-0.5).slice(0,3);
+pool.forEach(c=>{
+const div=document.createElement('div'); div.classList.add('card');
+div.innerHTML=`<div class="card-inner"><div class="card-front">${c.svg}</div><div class="card-back">${c.guidance}\n${c.suggestion}</div></div>`;
+div.addEventListener('click',()=>{div.querySelector('.card-inner').classList.add('flipped');document.getElementById('result').innerText=`${c.name}: ${c.guidance}\n${c.suggestion}\n${getDailyGuidance()}`;});
+threeCards.appendChild(div);
+});
+}
+
+// --- Share ---
+document.getElementById('shareBtn').addEventListener('click',()=>{
+const chosen=document.querySelector('.card.flipped .card-back');
+if(!chosen){alert("Please select a card first.");return;}
+const shareText=`Today, my Demon Eye guided me: ${chosen.innerText} #DemonEyeGuidance`;
+if(navigator.share){navigator.share({text:shareText}).catch(e=>console.log(e));} else {
+navigator.clipboard.writeText(shareText).then(()=>{alert("Guidance copied! Share it manually.");});
+}
+// Canvas PNG
+const canvas=document.createElement('canvas'); canvas.width=600; canvas.height=800; const ctx=canvas.getContext('2d');
+const gradient=ctx.createLinearGradient(0,0,0,canvas.height); gradient.addColorStop(0,'#0b0b0b'); gradient.addColorStop(1,'#1a1a1a');
+ctx.fillStyle=gradient; ctx.fillRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle='gold'; ctx.font='bold 40px sans-serif'; ctx.textAlign='center';
+ctx.fillText(chosen.parentElement.querySelector('.card-front svg text').textContent,canvas.width/2,100);
+ctx.font='24px sans-serif'; chosen.innerText.split('\n').forEach((line,i)=>{ctx.fillText(line,canvas.width/2,200+i*30);});
+ctx.fillText('#DemonEyeGuidance',canvas.width/2,canvas.height-50);
+const link=document.createElement('a'); link.download='DemonEyeGuidance.png'; link.href=canvas.toDataURL(); link.click();
+});
+</script>
+</body>
+</html>
